@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The NB League</title>
   <style>
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      box-sizing: border-box;
+    }
     body {
       margin: 0;
       min-height: 100vh;
@@ -13,10 +19,11 @@
       font-family: system-ui, sans-serif;
       background: #0f172a;
       color: #e2e8f0;
+      padding: 2rem 1rem;
     }
     main {
+      width: min(1100px, 100%);
       text-align: center;
-      padding: 2rem;
     }
     h1 {
       font-size: clamp(1.75rem, 5vw, 3rem);
@@ -24,7 +31,79 @@
     }
     #status {
       color: #94a3b8;
+      margin: 0 0 2.5rem;
+    }
+    h2 {
+      font-size: 1.25rem;
+      margin: 0 0 1rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+    }
+    .bracket {
+      display: flex;
+      gap: 1.5rem;
+      align-items: flex-start;
+      justify-content: center;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+      text-align: left;
+    }
+    .round {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      flex: 1;
+      min-width: 220px;
+    }
+    .round h3 {
       margin: 0;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      text-align: center;
+    }
+    .matchup {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 0.75rem;
+      overflow: hidden;
+    }
+    .matchup-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      padding: 0.4rem 0.75rem;
+      background: #0f172a;
+      border-bottom: 1px solid #334155;
+    }
+    .team {
+      padding: 0.6rem 0.75rem;
+      font-size: 0.95rem;
+    }
+    .team + .team {
+      border-top: 1px solid #334155;
+    }
+    .team.is-winner {
+      background: rgba(34, 197, 94, 0.15);
+      color: #bbf7d0;
+      font-weight: 600;
+    }
+    .team.is-tbd {
+      color: #64748b;
+      font-style: italic;
+    }
+    #bracket-status {
+      color: #94a3b8;
+      margin: 1rem 0 0;
+    }
+    @media (max-width: 640px) {
+      .bracket {
+        flex-direction: column;
+        align-items: stretch;
+      }
     }
   </style>
 </head>
@@ -32,7 +111,14 @@
   <main>
     <h1 id="league-name">Loading...</h1>
     <p id="status"></p>
+
+    <section>
+      <h2>Playoff Bracket</h2>
+      <div id="bracket" class="bracket"></div>
+      <p id="bracket-status">Loading bracket...</p>
+    </section>
   </main>
   <script src="app.js" defer></script>
+  <script src="bracket.js" defer></script>
 </body>
 </html>
