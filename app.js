@@ -1,11 +1,11 @@
 const LEAGUE_ID = "1365357949467230208";
-const LEAGUE_URL = `https://api.sleeper.app/v1/league/1365357949467230208`;
+const LEAGUE_URL = `https://api.sleeper.app/v1/league/${LEAGUE_ID}`;
 
 const nameEl = document.getElementById("league-name");
 const statusEl = document.getElementById("status");
 
 async function loadLeague() {
-  if (!LEAGUE_ID || LEAGUE_ID === "1365357949467230208") {
+  if (!LEAGUE_ID || LEAGUE_ID === "YOUR_LEAGUE_ID") {
     nameEl.textContent = "League name unavailable";
     statusEl.textContent = "Set LEAGUE_ID in app.js to your Sleeper league ID.";
     return;
