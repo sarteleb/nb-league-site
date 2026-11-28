@@ -96,9 +96,13 @@
       font-style: italic;
     }
     #bracket-status,
+    #five-six-status,
     #toilet-status {
       color: #94a3b8;
       margin: 1rem 0 0;
+    }
+    #five-six-bracket .matchup {
+      min-width: 220px;
     }
     section + section {
       margin-top: 2.5rem;
@@ -123,12 +127,18 @@
     </section>
 
     <section>
+      <h2>5/6 Matchup</h2>
+      <div id="five-six-bracket" class="bracket"></div>
+      <p id="five-six-status">Loading matchup...</p>
+    </section>
+
+    <section>
       <h2>Toilet Bowl</h2>
       <div id="toilet-bracket" class="bracket"></div>
       <p id="toilet-status">Loading bracket...</p>
     </section>
   </main>
   <script src="app.js" defer></script>
-  <script src="bracket.js" defer></script>
+  <script src="bracket.js?v=3" defer></script>
 </body>
 </html>

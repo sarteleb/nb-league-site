@@ -33,6 +33,12 @@
     },
   ];
 
+  const FIVE_SIX = {
+    el: document.getElementById("five-six-bracket"),
+    statusEl: document.getElementById("five-six-status"),
+    emptyMessage: "5/6 matchup teams are not set yet.",
+  };
+
   async function getJSON(url) {
     const response = await fetch(url);
     if (!response.ok) {
@@ -147,38 +153,89 @@
       });
   }
 
-  async function loadBracket(config, lookup) {
-    try {
-      const bracket = await getBracket(config.url);
-      if (!Array.isArray(bracket) || bracket.length === 0) {
-        config.el.innerHTML = "";
-        config.statusEl.textContent = config.emptyMessage;
-        return;
-      }
-
-      renderBracket(bracket, lookup, config.el, config.labels);
-      config.statusEl.textContent = "";
-    } catch (error) {
+  function loadBracket(config, lookup, bracket) {
+    if (!Array.isArray(bracket) || bracket.length === 0) {
       config.el.innerHTML = "";
-      config.statusEl.textContent = `Could not load bracket: ${error.message}`;
-      console.error(error);
+      config.statusEl.textContent = config.emptyMessage;
+      return;
     }
+
+    renderBracket(bracket, lookup, config.el, config.labels);
+    config.statusEl.textContent = "";
+  }
+
+  function collectRosterIds(bracket) {
+    const ids = new Set();
+    if (!Array.isArray(bracket)) {
+      return ids;
+    }
+    bracket.forEach((matchup) => {
+      if (typeof matchup.t1 === "number") {
+        ids.add(matchup.t1);
+      }
+      if (typeof matchup.t2 === "number") {
+        ids.add(matchup.t2);
+      }
+    });
+    return ids;
+  }
+
+  function renderFiveSix(rosters, winnersBracket, losersBracket, lookup) {
+    const used = collectRosterIds(winnersBracket);
+    collectRosterIds(losersBracket).forEach((id) => used.add(id));
+
+    const leftovers = rosters
+      .map((roster) => roster.roster_id)
+      .filter((rosterId) => !used.has(rosterId))
+      .sort((a, b) => a - b);
+
+    if (leftovers.length !== 2) {
+      FIVE_SIX.el.innerHTML = "";
+      FIVE_SIX.statusEl.textContent = FIVE_SIX.emptyMessage;
+      return;
+    }
+
+    const card = document.createElement("div");
+    card.className = "matchup";
+
+    const header = document.createElement("div");
+    header.className = "matchup-label";
+    header.textContent = "5/6 Matchup";
+    card.appendChild(header);
+
+    leftovers.forEach((rosterId) => {
+      card.appendChild(
+        createTeamRow({ text: lookup(rosterId), rosterId, tbd: false }, null)
+      );
+    });
+
+    FIVE_SIX.el.innerHTML = "";
+    FIVE_SIX.el.appendChild(card);
+    FIVE_SIX.statusEl.textContent = "";
   }
 
   async function loadBrackets() {
     try {
-      const [users, rosters] = await Promise.all([
+      const [users, rosters, winnersBracket, losersBracket] = await Promise.all([
         getJSON(`${BASE_URL}/users`),
         getJSON(`${BASE_URL}/rosters`),
+        getBracket(BRACKETS[0].url),
+        getBracket(BRACKETS[1].url),
       ]);
 
       const lookup = buildTeamLookup(users, rosters);
-      await Promise.all(BRACKETS.map((config) => loadBracket(config, lookup)));
+      await Promise.all([
+        loadBracket(BRACKETS[0], lookup, winnersBracket),
+        loadBracket(BRACKETS[1], lookup, losersBracket),
+      ]);
+      renderFiveSix(rosters, winnersBracket, losersBracket, lookup);
     } catch (error) {
       BRACKETS.forEach((config) => {
         config.el.innerHTML = "";
         config.statusEl.textContent = `Could not load bracket: ${error.message}`;
       });
+      FIVE_SIX.el.innerHTML = "";
+      FIVE_SIX.statusEl.textContent = `Could not load matchup: ${error.message}`;
       console.error(error);
     }
   }
