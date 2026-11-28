@@ -1,5 +1,5 @@
 const LEAGUE_ID = "1365357949467230208";
-const LEAGUE_URL = `https://api.sleeper.app/v1/league/${LEAGUE_ID}`;
+const LEAGUE_URL = `https://api.sleeper.app/v1/league/1365357949467230208`;
 
 const nameEl = document.getElementById("league-name");
 const statusEl = document.getElementById("status");
