@@ -2,18 +2,50 @@
   const LEAGUE_ID = "1365357949467230208";
   const BASE_URL = `https://api.sleeper.app/v1/league/${LEAGUE_ID}`;
 
-  const PLACEMENT_LABELS = {
+  const PLAYOFF_LABELS = {
     1: "Championship",
     3: "3rd Place",
     5: "5th Place",
     7: "7th Place",
   };
 
-  const bracketEl = document.getElementById("bracket");
-  const statusEl = document.getElementById("bracket-status");
+  const CONSOLATION_LABELS = {
+    1: "Consolation Championship",
+    3: "Consolation 3rd Place",
+    5: "Consolation 5th Place",
+    7: "Consolation 7th Place",
+  };
+
+  const BRACKETS = [
+    {
+      url: `${BASE_URL}/winners_bracket`,
+      el: document.getElementById("bracket"),
+      statusEl: document.getElementById("bracket-status"),
+      labels: PLAYOFF_LABELS,
+      emptyMessage: "No playoff bracket is available yet.",
+    },
+    {
+      url: `${BASE_URL}/losers_bracket`,
+      el: document.getElementById("toilet-bracket"),
+      statusEl: document.getElementById("toilet-status"),
+      labels: CONSOLATION_LABELS,
+      emptyMessage: "No consolation bracket is available yet.",
+    },
+  ];
 
   async function getJSON(url) {
     const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Sleeper API responded with ${response.status}`);
+    }
+    return response.json();
+  }
+
+  async function getBracket(url) {
+    const response = await fetch(url);
+    if (response.status === 404) {
+      return null;
+    }
     if (!response.ok) {
       throw new Error(`Sleeper API responded with ${response.status}`);
     }
@@ -66,13 +98,13 @@
     return row;
   }
 
-  function createMatchup(matchup, lookup) {
+  function createMatchup(matchup, lookup, labels) {
     const card = document.createElement("div");
     card.className = "matchup";
 
     const header = document.createElement("div");
     header.className = "matchup-label";
-    header.textContent = PLACEMENT_LABELS[matchup.p] || `Match ${matchup.m}`;
+    header.textContent = labels[matchup.p] || `Match ${matchup.m}`;
     card.appendChild(header);
 
     const teamOne = describeTeam(matchup.t1, matchup.t1_from, lookup);
@@ -83,8 +115,8 @@
     return card;
   }
 
-  function renderBracket(bracket, lookup) {
-    bracketEl.innerHTML = "";
+  function renderBracket(bracket, lookup, target, labels) {
+    target.innerHTML = "";
 
     const rounds = new Map();
     bracket.forEach((matchup) => {
@@ -108,42 +140,48 @@
           .get(roundNumber)
           .sort((a, b) => a.m - b.m)
           .forEach((matchup) => {
-            column.appendChild(createMatchup(matchup, lookup));
+            column.appendChild(createMatchup(matchup, lookup, labels));
           });
 
-        bracketEl.appendChild(column);
+        target.appendChild(column);
       });
   }
 
-  async function loadBracket() {
+  async function loadBracket(config, lookup) {
     try {
-      const response = await fetch(`${BASE_URL}/winners_bracket`);
-      if (response.status === 404) {
-        statusEl.textContent = "No playoff bracket is available yet.";
-        return;
-      }
-      if (!response.ok) {
-        throw new Error(`Sleeper API responded with ${response.status}`);
-      }
-
-      const bracket = await response.json();
+      const bracket = await getBracket(config.url);
       if (!Array.isArray(bracket) || bracket.length === 0) {
-        statusEl.textContent = "No playoff bracket is available yet.";
+        config.el.innerHTML = "";
+        config.statusEl.textContent = config.emptyMessage;
         return;
       }
 
+      renderBracket(bracket, lookup, config.el, config.labels);
+      config.statusEl.textContent = "";
+    } catch (error) {
+      config.el.innerHTML = "";
+      config.statusEl.textContent = `Could not load bracket: ${error.message}`;
+      console.error(error);
+    }
+  }
+
+  async function loadBrackets() {
+    try {
       const [users, rosters] = await Promise.all([
         getJSON(`${BASE_URL}/users`),
         getJSON(`${BASE_URL}/rosters`),
       ]);
 
-      renderBracket(bracket, buildTeamLookup(users, rosters));
-      statusEl.textContent = "";
+      const lookup = buildTeamLookup(users, rosters);
+      await Promise.all(BRACKETS.map((config) => loadBracket(config, lookup)));
     } catch (error) {
-      statusEl.textContent = `Could not load bracket: ${error.message}`;
+      BRACKETS.forEach((config) => {
+        config.el.innerHTML = "";
+        config.statusEl.textContent = `Could not load bracket: ${error.message}`;
+      });
       console.error(error);
     }
   }
 
-  loadBracket();
+  loadBrackets();
 })();

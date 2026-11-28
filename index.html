@@ -95,9 +95,13 @@
       color: #64748b;
       font-style: italic;
     }
-    #bracket-status {
+    #bracket-status,
+    #toilet-status {
       color: #94a3b8;
       margin: 1rem 0 0;
+    }
+    section + section {
+      margin-top: 2.5rem;
     }
     @media (max-width: 640px) {
       .bracket {
@@ -116,6 +120,12 @@
       <h2>Playoff Bracket</h2>
       <div id="bracket" class="bracket"></div>
       <p id="bracket-status">Loading bracket...</p>
+    </section>
+
+    <section>
+      <h2>Toilet Bowl</h2>
+      <div id="toilet-bracket" class="bracket"></div>
+      <p id="toilet-status">Loading bracket...</p>
     </section>
   </main>
   <script src="app.js" defer></script>
