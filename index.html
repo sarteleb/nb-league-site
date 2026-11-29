@@ -207,6 +207,16 @@
       font-size: 0.8rem;
       font-weight: 400;
     }
+    .lb-group + .lb-group {
+      margin-top: 2rem;
+    }
+    .lb-group h3 {
+      margin: 0 0 0.75rem;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      color: #cbd5e1;
+      text-align: left;
+    }
     .lb-status {
       color: #94a3b8;
       margin: 1rem 0 0;
@@ -254,8 +264,21 @@
 
       <section>
         <h2>Most Points in a Single Week</h2>
-        <div id="best-week-leaderboard"></div>
-        <p id="best-week-status" class="lb-status">Loading leaderboard...</p>
+        <div class="lb-group">
+          <h3>Half PPR</h3>
+          <div id="best-week-half-leaderboard"></div>
+          <p id="best-week-half-status" class="lb-status">Loading leaderboard...</p>
+        </div>
+        <div class="lb-group">
+          <h3>PPR</h3>
+          <div id="best-week-ppr-leaderboard"></div>
+          <p id="best-week-ppr-status" class="lb-status">Loading leaderboard...</p>
+        </div>
+        <div class="lb-group">
+          <h3>Standard</h3>
+          <div id="best-week-standard-leaderboard"></div>
+          <p id="best-week-standard-status" class="lb-status">Loading leaderboard...</p>
+        </div>
       </section>
 
       <section>
@@ -267,6 +290,6 @@
   </main>
   <script src="app.js" defer></script>
   <script src="bracket.js?v=4" defer></script>
-  <script src="leaderboard.js?v=1" defer></script>
+  <script src="leaderboard.js?v=2" defer></script>
 </body>
 </html>

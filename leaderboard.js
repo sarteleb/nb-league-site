@@ -9,16 +9,41 @@
   };
   const noteEl = document.getElementById("leaderboard-note");
 
+  const scoringFormats = {
+    half: {
+      label: "Half PPR",
+      empty: "No half-PPR seasons in league history.",
+    },
+    ppr: {
+      label: "PPR",
+      empty: "No PPR seasons in league history.",
+    },
+    standard: {
+      label: "Standard",
+      empty: "No standard scoring seasons in league history.",
+    },
+  };
+
   const targets = {
     championships: {
       el: document.getElementById("championship-leaderboard"),
       status: document.getElementById("championship-status"),
       empty: "No championships have been decided yet.",
     },
-    bestWeek: {
-      el: document.getElementById("best-week-leaderboard"),
-      status: document.getElementById("best-week-status"),
-      empty: "No regular season scores are available yet.",
+    bestWeekHalf: {
+      el: document.getElementById("best-week-half-leaderboard"),
+      status: document.getElementById("best-week-half-status"),
+      empty: scoringFormats.half.empty,
+    },
+    bestWeekPpr: {
+      el: document.getElementById("best-week-ppr-leaderboard"),
+      status: document.getElementById("best-week-ppr-status"),
+      empty: scoringFormats.ppr.empty,
+    },
+    bestWeekStandard: {
+      el: document.getElementById("best-week-standard-leaderboard"),
+      status: document.getElementById("best-week-standard-status"),
+      empty: scoringFormats.standard.empty,
     },
     toilet: {
       el: document.getElementById("toilet-leaderboard"),
@@ -146,15 +171,32 @@
     return weeks;
   }
 
+  function scoringFormat(league) {
+    const rec =
+      league.scoring_settings && typeof league.scoring_settings.rec === "number"
+        ? league.scoring_settings.rec
+        : 0;
+
+    if (rec >= 1) {
+      return "ppr";
+    }
+    if (rec > 0) {
+      return "half";
+    }
+    return "standard";
+  }
+
   async function computeLeaderboards() {
     const seasons = await getSeasons();
     const names = new Map();
     const championships = new Map();
     const toilet = new Map();
-    const bestWeek = new Map();
+    const bestWeek = { half: new Map(), ppr: new Map(), standard: new Map() };
 
     for (const league of seasons) {
       const leagueId = league.league_id;
+      const format = scoringFormat(league);
+      const formatBest = bestWeek[format];
       const [users, rosters, winnersBracket, losersBracket] = await Promise.all([
         fetchJSON(`${API}/league/${leagueId}/users`),
         fetchJSON(`${API}/league/${leagueId}/rosters`),
@@ -189,9 +231,9 @@
             return;
           }
 
-          const current = bestWeek.get(owner);
+          const current = formatBest.get(owner);
           if (!current || matchup.points > current.points) {
-            bestWeek.set(owner, {
+            formatBest.set(owner, {
               points: matchup.points,
               season: league.season,
               week: weeks[index],
@@ -359,8 +401,18 @@
       "Titles"
     );
     renderBestWeekTable(
-      targets.bestWeek,
-      bestWeekRows(bestWeek, names),
+      targets.bestWeekHalf,
+      bestWeekRows(bestWeek.half, names),
+      names
+    );
+    renderBestWeekTable(
+      targets.bestWeekPpr,
+      bestWeekRows(bestWeek.ppr, names),
+      names
+    );
+    renderBestWeekTable(
+      targets.bestWeekStandard,
+      bestWeekRows(bestWeek.standard, names),
       names
     );
     renderCountTable(targets.toilet, countRows(toilet, names), names, "Wins");
@@ -389,7 +441,7 @@
       if (seasons.length) {
         const newest = seasons[0].season;
         const oldest = seasons[seasons.length - 1].season;
-        noteEl.textContent = `Across ${seasons.length} seasons (${oldest}–${newest}). The scoring leaderboard uses regular season weeks only.`;
+        noteEl.textContent = `Across ${seasons.length} seasons (${oldest}–${newest}). Scoring leaderboards use regular season weeks only and are split by reception scoring.`;
       }
 
       loaded = true;
