@@ -18,10 +18,6 @@
       label: "PPR",
       empty: "No PPR seasons in league history.",
     },
-    standard: {
-      label: "Standard",
-      empty: "No standard scoring seasons in league history.",
-    },
   };
 
   const targets = {
@@ -39,11 +35,6 @@
       el: document.getElementById("best-week-ppr-leaderboard"),
       status: document.getElementById("best-week-ppr-status"),
       empty: scoringFormats.ppr.empty,
-    },
-    bestWeekStandard: {
-      el: document.getElementById("best-week-standard-leaderboard"),
-      status: document.getElementById("best-week-standard-status"),
-      empty: scoringFormats.standard.empty,
     },
     toilet: {
       el: document.getElementById("toilet-leaderboard"),
@@ -191,7 +182,7 @@
     const names = new Map();
     const championships = new Map();
     const toilet = new Map();
-    const bestWeek = { half: new Map(), ppr: new Map(), standard: new Map() };
+    const bestWeek = { half: new Map(), ppr: new Map() };
 
     for (const league of seasons) {
       const leagueId = league.league_id;
@@ -221,6 +212,9 @@
       );
 
       matchupsByWeek.forEach((matchups, index) => {
+        if (!formatBest) {
+          return;
+        }
         (matchups || []).forEach((matchup) => {
           if (typeof matchup.points !== "number" || matchup.points <= 0) {
             return;
@@ -408,11 +402,6 @@
     renderBestWeekTable(
       targets.bestWeekPpr,
       bestWeekRows(bestWeek.ppr, names),
-      names
-    );
-    renderBestWeekTable(
-      targets.bestWeekStandard,
-      bestWeekRows(bestWeek.standard, names),
       names
     );
     renderCountTable(targets.toilet, countRows(toilet, names), names, "Wins");
