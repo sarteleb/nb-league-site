@@ -80,8 +80,23 @@
       border-bottom: 1px solid #334155;
     }
     .team {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
       padding: 0.6rem 0.75rem;
       font-size: 0.95rem;
+    }
+    .team-name {
+      min-width: 0;
+    }
+    .team-score {
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .team.is-winner .team-score {
+      color: inherit;
     }
     .team + .team {
       border-top: 1px solid #334155;
@@ -139,6 +154,6 @@
     </section>
   </main>
   <script src="app.js" defer></script>
-  <script src="bracket.js?v=3" defer></script>
+  <script src="bracket.js?v=4" defer></script>
 </body>
 </html>

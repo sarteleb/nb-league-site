@@ -58,6 +58,44 @@
     return response.json();
   }
 
+  async function getMatchups(week) {
+    const response = await fetch(`${BASE_URL}/matchups/${week}`);
+    if (response.status === 404) {
+      return [];
+    }
+    if (!response.ok) {
+      throw new Error(`Sleeper API responded with ${response.status}`);
+    }
+    return response.json();
+  }
+
+  function buildScoreMap(matchups) {
+    const scores = new Map();
+    (matchups || []).forEach((matchup) => {
+      if (typeof matchup.roster_id === "number") {
+        scores.set(
+          matchup.roster_id,
+          typeof matchup.points === "number" ? matchup.points : 0
+        );
+      }
+    });
+    return scores;
+  }
+
+  function scoreFor(scores, rosterId) {
+    if (!scores || rosterId === null) {
+      return undefined;
+    }
+    return scores.has(rosterId) ? scores.get(rosterId) : undefined;
+  }
+
+  function totalScore(scoreByWeek, weeks, rosterId) {
+    return weeks.reduce((total, week) => {
+      const scores = scoreByWeek.get(week);
+      return total + (scores && scores.has(rosterId) ? scores.get(rosterId) : 0);
+    }, 0);
+  }
+
   function buildTeamLookup(users, rosters) {
     const ownerByRoster = new Map();
     rosters.forEach((roster) => {
@@ -91,7 +129,7 @@
     return { text: "TBD", rosterId: null, tbd: true };
   }
 
-  function createTeamRow(team, winnerId) {
+  function createTeamRow(team, winnerId, score) {
     const row = document.createElement("div");
     row.className = "team";
     if (team.tbd) {
@@ -100,11 +138,23 @@
     if (team.rosterId !== null && team.rosterId === winnerId) {
       row.classList.add("is-winner");
     }
-    row.textContent = team.text;
+
+    const name = document.createElement("span");
+    name.className = "team-name";
+    name.textContent = team.text;
+    row.appendChild(name);
+
+    if (typeof score === "number") {
+      const scoreEl = document.createElement("span");
+      scoreEl.className = "team-score";
+      scoreEl.textContent = score.toFixed(2);
+      row.appendChild(scoreEl);
+    }
+
     return row;
   }
 
-  function createMatchup(matchup, lookup, labels) {
+  function createMatchup(matchup, lookup, labels, scores) {
     const card = document.createElement("div");
     card.className = "matchup";
 
@@ -115,13 +165,13 @@
 
     const teamOne = describeTeam(matchup.t1, matchup.t1_from, lookup);
     const teamTwo = describeTeam(matchup.t2, matchup.t2_from, lookup);
-    card.appendChild(createTeamRow(teamOne, matchup.w));
-    card.appendChild(createTeamRow(teamTwo, matchup.w));
+    card.appendChild(createTeamRow(teamOne, matchup.w, scoreFor(scores, teamOne.rosterId)));
+    card.appendChild(createTeamRow(teamTwo, matchup.w, scoreFor(scores, teamTwo.rosterId)));
 
     return card;
   }
 
-  function renderBracket(bracket, lookup, target, labels) {
+  function renderBracket(bracket, lookup, target, labels, scoreByWeek, playoffWeekStart) {
     target.innerHTML = "";
 
     const rounds = new Map();
@@ -146,21 +196,24 @@
           .get(roundNumber)
           .sort((a, b) => a.m - b.m)
           .forEach((matchup) => {
-            column.appendChild(createMatchup(matchup, lookup, labels));
+            const week = playoffWeekStart + matchup.r - 1;
+            column.appendChild(
+              createMatchup(matchup, lookup, labels, scoreByWeek.get(week))
+            );
           });
 
         target.appendChild(column);
       });
   }
 
-  function loadBracket(config, lookup, bracket) {
+  function loadBracket(config, lookup, bracket, scoreByWeek, playoffWeekStart) {
     if (!Array.isArray(bracket) || bracket.length === 0) {
       config.el.innerHTML = "";
       config.statusEl.textContent = config.emptyMessage;
       return;
     }
 
-    renderBracket(bracket, lookup, config.el, config.labels);
+    renderBracket(bracket, lookup, config.el, config.labels, scoreByWeek, playoffWeekStart);
     config.statusEl.textContent = "";
   }
 
@@ -180,7 +233,7 @@
     return ids;
   }
 
-  function renderFiveSix(rosters, winnersBracket, losersBracket, lookup) {
+  function renderFiveSix(rosters, winnersBracket, losersBracket, lookup, scoreByWeek, weeks) {
     const used = collectRosterIds(winnersBracket);
     collectRosterIds(losersBracket).forEach((id) => used.add(id));
 
@@ -200,12 +253,16 @@
 
     const header = document.createElement("div");
     header.className = "matchup-label";
-    header.textContent = "5/6 Matchup";
+    header.textContent = `5/6 Matchup (Weeks ${weeks[0]}-${weeks[weeks.length - 1]})`;
     card.appendChild(header);
 
     leftovers.forEach((rosterId) => {
       card.appendChild(
-        createTeamRow({ text: lookup(rosterId), rosterId, tbd: false }, null)
+        createTeamRow(
+          { text: lookup(rosterId), rosterId, tbd: false },
+          null,
+          totalScore(scoreByWeek, weeks, rosterId)
+        )
       );
     });
 
@@ -216,7 +273,8 @@
 
   async function loadBrackets() {
     try {
-      const [users, rosters, winnersBracket, losersBracket] = await Promise.all([
+      const [league, users, rosters, winnersBracket, losersBracket] = await Promise.all([
+        getJSON(BASE_URL),
         getJSON(`${BASE_URL}/users`),
         getJSON(`${BASE_URL}/rosters`),
         getBracket(BRACKETS[0].url),
@@ -224,11 +282,41 @@
       ]);
 
       const lookup = buildTeamLookup(users, rosters);
+      const playoffWeekStart =
+        (league && league.settings && league.settings.playoff_week_start) || 14;
+
+      const fiveSixWeeks = [0, 1, 2, 3].map((offset) => playoffWeekStart + offset);
+      const weeks = new Set(fiveSixWeeks);
+      [winnersBracket, losersBracket].forEach((bracket) => {
+        (bracket || []).forEach((matchup) => {
+          if (typeof matchup.r === "number") {
+            weeks.add(playoffWeekStart + matchup.r - 1);
+          }
+        });
+      });
+
+      const sortedWeeks = [...weeks].sort((a, b) => a - b);
+      const matchupsByWeek = await Promise.all(
+        sortedWeeks.map((week) => getMatchups(week))
+      );
+
+      const scoreByWeek = new Map();
+      sortedWeeks.forEach((week, index) => {
+        scoreByWeek.set(week, buildScoreMap(matchupsByWeek[index]));
+      });
+
       await Promise.all([
-        loadBracket(BRACKETS[0], lookup, winnersBracket),
-        loadBracket(BRACKETS[1], lookup, losersBracket),
+        loadBracket(BRACKETS[0], lookup, winnersBracket, scoreByWeek, playoffWeekStart),
+        loadBracket(BRACKETS[1], lookup, losersBracket, scoreByWeek, playoffWeekStart),
       ]);
-      renderFiveSix(rosters, winnersBracket, losersBracket, lookup);
+      renderFiveSix(
+        rosters,
+        winnersBracket,
+        losersBracket,
+        lookup,
+        scoreByWeek,
+        fiveSixWeeks
+      );
     } catch (error) {
       BRACKETS.forEach((config) => {
         config.el.innerHTML = "";
