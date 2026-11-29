@@ -1,9 +1,9 @@
 # AGENTS.md
 
 ## Repo status
-- Static, no-build site: `index.html` plus plain-JS files. `app.js` loads the league name; `bracket.js` renders the winners playoff bracket.
+- Static, no-build site: `index.html` plus plain-JS files. `app.js` loads the league name; `bracket.js` renders the winners playoff bracket; `leaderboard.js` handles the Brackets/Leaderboards tabs and builds all-time leaderboards from the `previous_league_id` chain.
 - No package manifest, lockfile, bundler, test, or lint config exists.
-- League ID `1365357949467230208` is hardcoded in both `app.js` and `bracket.js` — update both if it changes.
+- League ID `1365357949467230208` is hardcoded in `app.js`, `bracket.js`, and `leaderboard.js` — update all three if it changes.
 
 ## Running
 - No build step. Open `index.html`, or serve the folder (e.g. `python -m http.server`) and open `http://localhost:8000` so browser `fetch` is not blocked on `file://`.

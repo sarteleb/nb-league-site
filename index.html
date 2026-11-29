@@ -128,6 +128,89 @@
         align-items: stretch;
       }
     }
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 0 0 2.5rem;
+    }
+    .tab {
+      font: inherit;
+      color: #cbd5e1;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 0.5rem 1.4rem;
+      cursor: pointer;
+    }
+    .tab:hover {
+      border-color: #64748b;
+    }
+    .tab.is-active {
+      color: #052e16;
+      background: #22c55e;
+      border-color: #22c55e;
+      font-weight: 600;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .lb-note {
+      color: #94a3b8;
+      margin: -1rem 0 2rem;
+    }
+    .lb {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 0.75rem;
+      overflow: hidden;
+    }
+    .lb th,
+    .lb td {
+      padding: 0.65rem 0.9rem;
+      border-bottom: 1px solid #334155;
+    }
+    .lb th {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      background: #0f172a;
+    }
+    .lb tr:last-child td {
+      border-bottom: none;
+    }
+    .lb .rank {
+      width: 3rem;
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+    }
+    .lb tbody tr:first-child .rank {
+      color: #fbbf24;
+      font-weight: 700;
+    }
+    .lb .count,
+    .lb .score {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .lb .detail {
+      color: #94a3b8;
+      font-size: 0.85rem;
+    }
+    .lb .owner {
+      color: #94a3b8;
+      font-size: 0.8rem;
+      font-weight: 400;
+    }
+    .lb-status {
+      color: #94a3b8;
+      margin: 1rem 0 0;
+    }
   </style>
 </head>
 <body>
@@ -135,25 +218,55 @@
     <h1 id="league-name">Loading...</h1>
     <p id="status"></p>
 
-    <section>
-      <h2>Playoff Bracket</h2>
-      <div id="bracket" class="bracket"></div>
-      <p id="bracket-status">Loading bracket...</p>
-    </section>
+    <nav class="tabs" aria-label="Site sections">
+      <button class="tab is-active" type="button" data-view="brackets">Brackets</button>
+      <button class="tab" type="button" data-view="leaderboards">Leaderboards</button>
+    </nav>
 
-    <section>
-      <h2>5/6 Matchup</h2>
-      <div id="five-six-bracket" class="bracket"></div>
-      <p id="five-six-status">Loading matchup...</p>
-    </section>
+    <div id="brackets-view">
+      <section>
+        <h2>Playoff Bracket</h2>
+        <div id="bracket" class="bracket"></div>
+        <p id="bracket-status">Loading bracket...</p>
+      </section>
 
-    <section>
-      <h2>Toilet Bowl</h2>
-      <div id="toilet-bracket" class="bracket"></div>
-      <p id="toilet-status">Loading bracket...</p>
-    </section>
+      <section>
+        <h2>5/6 Matchup</h2>
+        <div id="five-six-bracket" class="bracket"></div>
+        <p id="five-six-status">Loading matchup...</p>
+      </section>
+
+      <section>
+        <h2>Toilet Bowl</h2>
+        <div id="toilet-bracket" class="bracket"></div>
+        <p id="toilet-status">Loading bracket...</p>
+      </section>
+    </div>
+
+    <div id="leaderboards-view" hidden>
+      <p id="leaderboard-note" class="lb-note"></p>
+
+      <section>
+        <h2>Championships</h2>
+        <div id="championship-leaderboard"></div>
+        <p id="championship-status" class="lb-status">Loading leaderboard...</p>
+      </section>
+
+      <section>
+        <h2>Most Points in a Single Week</h2>
+        <div id="best-week-leaderboard"></div>
+        <p id="best-week-status" class="lb-status">Loading leaderboard...</p>
+      </section>
+
+      <section>
+        <h2>Toilet Bowl Victories</h2>
+        <div id="toilet-leaderboard"></div>
+        <p id="toilet-lb-status" class="lb-status">Loading leaderboard...</p>
+      </section>
+    </div>
   </main>
   <script src="app.js" defer></script>
   <script src="bracket.js?v=4" defer></script>
+  <script src="leaderboard.js?v=1" defer></script>
 </body>
 </html>
